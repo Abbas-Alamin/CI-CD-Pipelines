@@ -1,70 +1,86 @@
 pipeline {
     agent any
 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 20, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
     environment {
-        IMAGE_NAME = 'abbasalamin/myimages'
-        DOCKERHUB_USER = 'abbasalamin'
+        IMAGE_REPO = 'abbasalamin/myimages'
     }
 
     stages {
-
-        stage('Checkout GitHub') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Compute Metadata & Validate') {
             steps {
                 script {
-                    sh '''
-                        docker build \
-                          -t ${IMAGE_NAME}:${BUILD_NUMBER} \
-                          -t ${IMAGE_NAME}:latest .
-                    '''
+                    env.SHORT_SHA = sh(
+                        script: 'git rev-parse --short=7 HEAD',
+                        returnStdout: true
+                    ).trim()
+                    env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.SHORT_SHA}"
                 }
+                sh 'test -f Dockerfile && test -f app.py'
             }
         }
 
-        stage('Login to Docker Hub') {
+        stage('Build Image') {
+            steps {
+                sh """
+                    docker build \
+                      --pull \
+                      -t ${IMAGE_REPO}:${IMAGE_TAG} \
+                      -t ${IMAGE_REPO}:latest \
+                      .
+                """
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            when {
+                branch 'main'
+            }
             steps {
                 withCredentials([
-                    string(
+                    usernamePassword(
                         credentialsId: 'dockerhub-cred',
-                        variable: 'DOCKERHUB_TOKEN'
+                        usernameVariable: 'DH_USER',
+                        passwordVariable: 'DH_PASS'
                     )
                 ]) {
                     sh '''
                         set +x
-                        echo "$DOCKERHUB_TOKEN" | docker login \
-                          -u "$DOCKERHUB_USER" \
-                          --password-stdin
+                        echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
+                        set -x
+                        docker push ${IMAGE_REPO}:${IMAGE_TAG}
+                        docker push ${IMAGE_REPO}:latest
                     '''
                 }
-            }
-        }
-
-        stage('Push Docker Image') {
-            steps {
-                sh '''
-                    docker push ${IMAGE_NAME}:${BUILD_NUMBER}
-                    docker push ${IMAGE_NAME}:latest
-                '''
             }
         }
     }
 
     post {
         success {
-            echo 'Docker image successfully pushed to Docker Hub!'
+            echo "Pushed ${IMAGE_REPO}:${IMAGE_TAG}"
         }
-
         failure {
-            echo 'Pipeline failed!'
+            echo "Pipeline failed on ${env.JOB_NAME} #${env.BUILD_NUMBER}"
         }
-
         always {
-            sh 'docker logout || true'
+            sh """
+                docker logout || true
+                docker image rm ${IMAGE_REPO}:${env.IMAGE_TAG:-latest} || true
+            """
+            cleanWs()
         }
     }
 }
