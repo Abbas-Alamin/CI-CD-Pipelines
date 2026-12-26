@@ -62,7 +62,7 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
 ![Jenkins Pipeline Success](/docs/jenkins-build-success.png)
 
 #### ArgoCD Sync Status
-![ArgoCD Sync Status](docs/argocd-sync-success.ipag)
+![ArgoCD Sync Status](/docs/argocd-sync-success.ipag)
 ## 🚀 Quick Start Guide
 
 ### Prerequisites
