@@ -59,10 +59,10 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
 - **Description:** Houses visual evidence confirming both successful CI pipeline execution and end-to-end GitOps reconciliation.
 - **Path:** `./docs/`
 #### Jenkins CI Pipeline Success
-![Jenkins Pipeline Success](/docs/jenkins-build-success.png>)
+![Jenkins Pipeline Success](docs/jenkins-build-success.png>)
 
 #### ArgoCD Sync Status
-![ArgoCD Sync Status](/docs/argocd-sync-success.ipag)
+![ArgoCD Sync Status](docs/argocd-sync-success.ipag)
 
 ## 🚀 Quick Start Guide
 
