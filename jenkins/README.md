@@ -42,7 +42,7 @@ Declarative Jenkins pipeline (`jenkins/Jenkinsfile`) that checks out the Flask r
 * **Slow First Build on `python:latest`:** Large base image layers can make initial pulls take several minutes; prefer a slimmer pinned base image (such as `python:3.12-slim`) for faster CI cycles.
 * **Docker Daemon Access:** Ensure the Jenkins execution user/agent has Docker CLI access and socket permissions before running `docker build`.
 
-![Jenkins Sync Status](docs/jenkins-build-success.png)
+![Jenkins Sync Status](/docs/jenkins-build-success.png)
 
 # 🚀 Quick Verification
 
