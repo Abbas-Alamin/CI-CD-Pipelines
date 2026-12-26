@@ -76,11 +76,12 @@ pipeline {
             echo "Pipeline failed on ${env.JOB_NAME} #${env.BUILD_NUMBER}"
         }
         always {
-            sh """
+            sh '''
                 docker logout || true
-                docker image rm ${IMAGE_REPO}:${env.IMAGE_TAG:-latest} || true
-            """
-            cleanWs()
+                 TAG_TO_REMOVE="${IMAGE_TAG:-latest}"
+                docker image rm "${IMAGE_REPO}:${TAG_TO_REMOVE}" || true
+              '''
+        cleanWs()
         }
     }
 }
