@@ -7,7 +7,7 @@ on:
       - main
 
 jobs:
-  build-and-push:
+  ci-cd:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -15,20 +15,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate build artifacts
-        run: test -f Dockerfile && test -f app.py
-
-      - name: Set image metadata
+      - name: Set image tag
         id: meta
         run: |
           SHORT_SHA=$(git rev-parse --short=7 HEAD)
           echo "tag=${GITHUB_RUN_NUMBER}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Build Docker image
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_USER }}
         run: |
           docker build --pull \
-            -t "${{ secrets.DOCKER_USER }}/flask-app:${{ steps.meta.outputs.tag }}" \
-            -t "${{ secrets.DOCKER_USER }}/flask-app:latest" .
+            -t "${DOCKER_USER}/flask-app:${{ steps.meta.outputs.tag }}" \
+            -t "${DOCKER_USER}/flask-app:latest" .
 
       - name: Push to Docker Hub
         env:
@@ -36,9 +35,27 @@ jobs:
           DOCKER_PAT: ${{ secrets.DOCKER_PAT }}
         run: |
           echo "$DOCKER_PAT" | docker login -u "$DOCKER_USER" --password-stdin
-          docker push "${{ secrets.DOCKER_USER }}/flask-app:${{ steps.meta.outputs.tag }}"
-          docker push "${{ secrets.DOCKER_USER }}/flask-app:latest"
+          docker push "${DOCKER_USER}/flask-app:${{ steps.meta.outputs.tag }}"
+          docker push "${DOCKER_USER}/flask-app:latest"
 
-      - name: Logout from registry
+      - name: Setup kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: kind-cluster
+          install_kubectl: true
+
+      - name: Load image and deploy to kind
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_USER }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          kind load docker-image "${DOCKER_USER}/flask-app:${TAG}" --name kind-cluster
+
+          kubectl apply -f k8s/manifest.yml
+          kubectl set image -n web-app deployment/web-app flask-app="${DOCKER_USER}/flask-app:${TAG}"
+          kubectl rollout status -n web-app deployment/web-app --timeout=120s
+          kubectl get pods,svc,endpoints -n web-app
+
+      - name: Cleanup registry session
         if: always()
         run: docker logout || true
