@@ -11,10 +11,13 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
 - `k8s/`: Declarative Kubernetes workload manifests tracked by ArgoCD.
   - `k8s/deployment.yaml`: Lightweight Nginx deployment controller (`nginx:alpine`) configured for rapid rollout and low resource overhead (`web-app`).
   - `k8s/service.yaml`: Internal `ClusterIP` service exposing the workload on port `80`.
+  - `k8s/manifest.yml`: Consolidated Flask manifest (Namespace web-app, Deployment web-app, Service flask-svc on port 5000).
 - `argocd/`: GitOps application definition and automated synchronization configuration.
   - `argocd/application.yaml`: ArgoCD `Application` manifest (`argo-app`) targeting the `web-app` namespace with `Auto-Sync`, `Prune`, and `Self-Heal` policies enabled.
 - `docs/`: Verification evidence and deployment artifacts.
   - `docs/argocd-sync-success.png`: Live ArgoCD dashboard screenshot confirming `Healthy` and `Synced` state.
+- `.github/workflows/`: GitHub Actions CI/CD workflow for Flask build, Docker Hub push, and ephemeral kind deployment/verification.
+  - `.github/workflows/flask-app.yml`: Builds and pushes <DOCKER_USER>/flask-app (<RUN_NUMBER>-<SHORT_SHA> and latest), spins up kind-cluster, applies k8s/manifest.yml, verifies rollout, and cleans up.
 
 ## 🛠️ Core Concepts & Methodologies Implemented
 
@@ -27,6 +30,7 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
 - **Namespace Standardization & Zero-Drift Observability:**
   - Aligning `metadata.namespace` across manifests and ArgoCD destination settings (`default`) to prevent synchronization conflicts and `Resource not found` errors.
   - Tracking application health (`Healthy`), sync status (`Synced`), and revision commits (`cdcad30`) directly from the ArgoCD UI and CLI.
+  - **Ephemeral CI/CD Verification (GitHub Actions + kind):** Builds and pushes immutable Flask tags, loads the image into a temporary `kind` cluster (`helm/kind-action@v1`), applies `k8s/manifest.yml`, verifies `rollout status`, and tears down the cluster automatically.
 
 ## 📂 Featured Workloads & Modules Breakdown
 
@@ -39,11 +43,11 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
 ### 2️⃣ `k8s` — Target Kubernetes Workloads
 - **Description:** Contains the declarative manifests continuously monitored and reconciled by ArgoCD.
 - **Path:** `./k8s/`
-- **Key Files:** `deployment.yaml`, `service.yaml`
+- **Key Files:** `deployment.yaml`, `service.yaml`,`manifest.yml`
 - **Key Configurations:**
-  - Image: `nginx:alpine`
-  - Target Namespace: `default`
-  - Service Exposure: `ClusterIP` (Port `80` → TargetPort `80`)
+  - Image: `nginx:alpine`,`flask-app`
+  - Target Namespace: `default`,`web-app`
+  - Service Exposure: `ClusterIP` (Port `80` → TargetPort `80`),(Port `5000` → TargetPort `5000`)
 
 ### 3️⃣ `argocd` — GitOps Controller Configuration
 - **Description:** Defines the ArgoCD `Application` resource linking the GitHub repository to the local Kubernetes cluster (`https://kubernetes.default.svc`).
@@ -54,6 +58,13 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
   - Target Revision: `main`
   - Tracked Path: `k8s`
   - Sync Policy: Automated (`prune: true`, `selfHeal: true`)
+### 5️⃣ .github/workflows — GitHub Actions CI/CD & kind Verification
+- Description: Automates Flask image build, immutable tagging (<RUN_NUMBER>-<SHORT_SHA> and latest), credential-scoped Docker Hub push (DOCKER_USER / DOCKER_PAT), ephemeral kind-cluster deployment via k8s/manifest.yml, rollout verification, and cleanup on main or workflow_dispatch.
+- Path: ./.github/workflows/
+- Key Configurations:
+  - Image: <DOCKER_USER>/flask-app (port 5000, imagePullPolicy: IfNotPresent)
+  - Target Namespace: web-app
+  - Service Exposure: ClusterIP (flask-svc, Port 5000 → TargetPort 5000)
 
 ### 4️⃣ `docs` — CI/CD & GitOps Verification
 - **Description:** Houses visual evidence confirming both successful CI pipeline execution and end-to-end GitOps reconciliation.
@@ -63,6 +74,10 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
 
 #### ArgoCD Sync Status
 ![ArgoCD Sync Status](docs/argocd-sync-success.jpeg)
+
+### GitHub Actions success
+![GitHub Actions Sync Status](docs/actions-success.png)
+
 ## 🚀 Quick Start Guide
 
 ### Prerequisites
