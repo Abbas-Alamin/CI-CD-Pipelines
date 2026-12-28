@@ -1,0 +1,44 @@
+name: flask application
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate build artifacts
+        run: test -f Dockerfile && test -f app.py
+
+      - name: Set image metadata
+        id: meta
+        run: |
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          echo "tag=${GITHUB_RUN_NUMBER}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Docker image
+        run: |
+          docker build --pull \
+            -t "${{ secrets.DOCKER_USER }}/flask-app:${{ steps.meta.outputs.tag }}" \
+            -t "${{ secrets.DOCKER_USER }}/flask-app:latest" .
+
+      - name: Push to Docker Hub
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_USER }}
+          DOCKER_PAT: ${{ secrets.DOCKER_PAT }}
+        run: |
+          echo "$DOCKER_PAT" | docker login -u "$DOCKER_USER" --password-stdin
+          docker push "${{ secrets.DOCKER_USER }}/flask-app:${{ steps.meta.outputs.tag }}"
+          docker push "${{ secrets.DOCKER_USER }}/flask-app:latest"
+
+      - name: Logout from registry
+        if: always()
+        run: docker logout || true
