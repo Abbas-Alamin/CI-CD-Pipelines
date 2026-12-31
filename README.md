@@ -58,7 +58,7 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
   - Target Revision: `main`
   - Tracked Path: `k8s`
   - Sync Policy: Automated (`prune: true`, `selfHeal: true`)
-### 5️⃣ .github/workflows — GitHub Actions CI/CD & kind Verification
+### 4️⃣ .github/workflows — GitHub Actions CI/CD & kind Verification
 - Description: Automates Flask image build, immutable tagging (<RUN_NUMBER>-<SHORT_SHA> and latest), credential-scoped Docker Hub push (DOCKER_USER / DOCKER_PAT), ephemeral kind-cluster deployment via k8s/manifest.yml, rollout verification, and cleanup on main or workflow_dispatch.
 - Path: ./.github/workflows/
 - Key Configurations:
@@ -66,7 +66,7 @@ An end-to-end DevOps repository showcasing automated Continuous Integration (CI)
   - Target Namespace: web-app
   - Service Exposure: ClusterIP (flask-svc, Port 5000 → TargetPort 5000)
 
-### 4️⃣ `docs` — CI/CD & GitOps Verification
+### 5️⃣ `docs` — CI/CD & GitOps Verification
 - **Description:** Houses visual evidence confirming both successful CI pipeline execution and end-to-end GitOps reconciliation.
 - **Path:** `./docs/`
 #### Jenkins CI Pipeline Success
